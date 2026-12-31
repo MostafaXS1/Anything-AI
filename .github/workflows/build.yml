@@ -1,0 +1,92 @@
+name: Build Anything-AI APK
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build Anything-AI (ARM64)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Android build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y aapt zipalign apksigner file zip unzip gzip
+
+      - name: Verify bundled build inputs
+        run: |
+          test -f tools/android.jar
+          test -f tools/r8.jar
+          test -f tools/debug.keystore
+          test -f modules/core/pristine/language_server.tar.gz
+          ls -lh tools
+
+      - name: Build web bundles and check Anything-AI panel JS
+        run: |
+          bash web/build.sh
+          node --check web/anything-ai/anything-ai.js
+
+      - name: Build Anything-AI APK
+        run: |
+          mkdir -p dist
+          bash build.sh --no-bypass --out dist/anything-ai.apk
+          test -s dist/anything-ai.apk
+
+      - name: Compute checksums and inspect APK
+        run: |
+          cd dist
+          sha256sum anything-ai.apk > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          ls -lh anything-ai.apk
+          file anything-ai.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: anything-ai-apk
+          path: |
+            dist/anything-ai.apk
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+
+      - name: Publish release for version tags
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Anything-AI ${{ github.ref_name }}
+          make_latest: true
+          files: |
+            dist/anything-ai.apk
+            dist/SHA256SUMS.txt
+          body: |
+            ## Anything-AI ${{ github.ref_name }}
+
+            One Android coding workspace. Any coding agent. Any supported model.
+
+            - `anything-ai.apk` — ARM64 Android build (minSdk 24, targetSdk 28)
+            - `SHA256SUMS.txt` — integrity checksums
+
+            See `README.md` for verified features and known limitations.

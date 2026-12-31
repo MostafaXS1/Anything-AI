@@ -1,0 +1,19 @@
+Anything-AI
+Copyright 2026 Anything-AI contributors
+
+This product includes software derived from:
+  Antigravity for Android
+  https://github.com/werdio325-png/antigravity-android
+  Copyright 2026 werdio325-png and contributors
+  Licensed under the Apache License, Version 2.0.
+
+Anything-AI is an independent project. It is not affiliated with, endorsed by,
+or sponsored by Google, Anthropic, OpenAI, or the Antigravity for Android or
+Yhoanes project authors. Product and company names are trademarks of their
+respective owners and are used only for compatibility/attribution notices.
+
+Modifications made by Anything-AI (branding, unified agent backend layer,
+environment manager, OpenCode/Claude Code adapters, Anything-AI panel and docs)
+are released under the same Apache-2.0 license unless noted otherwise in
+THIRD_PARTY_NOTICES.md. Code from the Yhoanes/antigravity-android fork is not
+included because its v2.29.0–v2.43.9 modifications are not OSI-approved FOSS.

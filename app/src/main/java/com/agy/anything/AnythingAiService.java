@@ -49,7 +49,7 @@ public final class AnythingAiService {
         } catch (Throwable ignored) {
         }
 
-        backends.put("agy", new AgyBackend(engine));
+        backends.put("agy", new AgyBackend(engine, selectedEnvironmentRunner));
         backends.put("opencode", new OpenCodeBackend(OpenCodeBackend.DEFAULT_URL, selectedEnvironmentRunner));
         backends.put("claude-code", new ClaudeCodeBackend(selectedEnvironmentRunner));
         backends.put("codex", new CodexBackend(selectedEnvironmentRunner, false));
@@ -192,17 +192,9 @@ public final class AnythingAiService {
 
     public synchronized String startDebianSetup(String options) {
         try {
-            String opts = options == null ? "" : options.trim();
-            StringBuilder safe = new StringBuilder();
-            for (String item : opts.split(",")) {
-                String t = item.trim();
-                if (t.equals("git") || t.equals("python") || t.equals("node") || t.equals("tools") || t.equals("agents")) {
-                    if (safe.length() > 0) safe.append(',');
-                    safe.append(t);
-                }
-            }
-            if (safe.length() == 0) safe.append("git,python,node,tools");
-            ProotInstaller.start(context, "debian?opt=" + safe);
+            // Bare essentials only: Debian rootfs + sudo/passwd/ca-certificates/curl/git.
+            // The options argument is kept for bridge compatibility and intentionally ignored.
+            ProotInstaller.start(context, "debian?opt=git");
             return getDebianSetupStatusJson();
         } catch (Throwable e) {
             return JsonUtil.error(e.getMessage()).toString();

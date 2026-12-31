@@ -56,10 +56,26 @@
         width: 100%;
         height: 100%;
       }
+      /* Anything-AI owns the first screen; the native Antigravity workspace is shown on demand. */
+      #root { display: none !important; }
+      html.aa-agy-open #root { display: block !important; }
+      #aa-boot {
+        position: fixed; inset: 0; z-index: 99999; background: #0b0e14; color: #e6ebf2;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 14px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      }
+      #aa-boot img { width: 64px; height: 64px; border-radius: 16px; }
+      .aa-boot-name { font-size: 20px; font-weight: 700; }
+      .aa-boot-sub { font-size: 13px; color: #8b97a8; }
       </style>
   </head>
   <body>
     <div id="root"></div>
+    <div id="aa-boot">
+      <img src="./anything-ai/icon.png" alt="" />
+      <div class="aa-boot-name">Anything-AI</div>
+      <div class="aa-boot-sub">Loading workspace…</div>
+    </div>
 
     <!--
       Locked AGY UI load order (do not reorder):

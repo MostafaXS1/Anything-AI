@@ -369,79 +369,28 @@ final class ProotInstaller {
     }
 
     private static String buildInstallCommand(Distro distro, Set<String> opts) {
+        // Minimal Anything-AI footprint: only the small bootstrap tools every agent engine needs.
+        // No Node.js/Python/OpenCode/Claude/AGY packages are downloaded automatically.
         List<String> pkgs = new ArrayList<>();
         if ("debian".equals(distro.id) || "ubuntu".equals(distro.id)) {
-            Collections.addAll(pkgs, "curl", "ca-certificates", "sudo", "passwd");
-            if (opts.contains("git")) pkgs.add("git");
-            // Debian splits venv out of python3: without python3-venv `python3 -m venv .venv` fails.
-            if (opts.contains("python")) Collections.addAll(pkgs, "python3", "python3-pip", "python3-venv");
-            if (opts.contains("node") || opts.contains("agents")) Collections.addAll(pkgs, "nodejs", "npm");
-            if (opts.contains("tools")) Collections.addAll(pkgs, "ripgrep", "wget", "less", "nano", "unzip", "zip", "xz-utils");
-            String cmd = "set -e; export DEBIAN_FRONTEND=noninteractive; apt-get update -qq; apt-get install -y -qq --no-install-recommends "
+            Collections.addAll(pkgs, "sudo", "passwd", "ca-certificates", "curl", "git");
+            return "set -e; export DEBIAN_FRONTEND=noninteractive; apt-get update -qq; apt-get install -y -qq --no-install-recommends "
                 + String.join(" ", pkgs) + "; apt-get clean; rm -rf /var/lib/apt/lists/*";
-            if (opts.contains("agents")) {
-                cmd += "; npm install -g opencode-ai @anthropic-ai/claude-code";
-            }
-            return cmd;
-        }
-        if ("fedora".equals(distro.id)) {
-            Collections.addAll(pkgs, "curl", "ca-certificates", "sudo", "shadow-utils");
-            if (opts.contains("git")) pkgs.add("git");
-            if (opts.contains("python")) Collections.addAll(pkgs, "python3", "python3-pip");
-            if (opts.contains("node")) Collections.addAll(pkgs, "nodejs", "npm");
-            if (opts.contains("tools")) Collections.addAll(pkgs, "ripgrep", "wget", "less", "nano", "unzip", "zip", "xz");
-            return "set -e; dnf -y --setopt=install_weak_deps=False install "
-                + String.join(" ", pkgs) + "; dnf clean all";
         }
         if ("alpine".equals(distro.id)) {
-            Collections.addAll(pkgs, "curl", "ca-certificates", "bash", "sudo", "shadow", "gcompat");
-            if (opts.contains("git")) pkgs.add("git");
-            if (opts.contains("python")) Collections.addAll(pkgs, "python3", "py3-pip");
-            if (opts.contains("node")) Collections.addAll(pkgs, "nodejs", "npm");
-            if (opts.contains("tools")) Collections.addAll(pkgs, "ripgrep", "wget", "less", "nano", "unzip", "zip", "xz");
+            Collections.addAll(pkgs, "sudo", "ca-certificates", "curl", "git", "bash", "shadow", "gcompat");
             return "set -e; apk update; apk add --no-cache " + String.join(" ", pkgs);
         }
-        if ("arch".equals(distro.id)) {
-            Collections.addAll(pkgs, "curl", "ca-certificates", "sudo", "shadow");
-            if (opts.contains("git")) pkgs.add("git");
-            if (opts.contains("python")) Collections.addAll(pkgs, "python", "python-pip");
-            if (opts.contains("node")) Collections.addAll(pkgs, "nodejs", "npm");
-            if (opts.contains("tools")) Collections.addAll(pkgs, "ripgrep", "wget", "less", "nano", "unzip", "zip", "xz");
-            return "set -e; pacman-key --init; pacman-key --populate archlinuxarm || true; pacman -Sy --noconfirm --needed "
-                + String.join(" ", pkgs) + "; rm -rf /var/cache/pacman/pkg/*";
+        if ("fedora".equals(distro.id)) {
+            Collections.addAll(pkgs, "sudo", "shadow-utils", "ca-certificates", "curl", "git");
+            return "set -e; dnf -y --setopt=install_weak_deps=False install " + String.join(" ", pkgs) + "; dnf clean all";
         }
-        if ("manjaro".equals(distro.id)) {
-            Collections.addAll(pkgs, "curl", "ca-certificates", "sudo", "shadow");
-            if (opts.contains("git")) pkgs.add("git");
-            if (opts.contains("python")) Collections.addAll(pkgs, "python", "python-pip");
-            if (opts.contains("node")) Collections.addAll(pkgs, "nodejs", "npm");
-            if (opts.contains("tools")) Collections.addAll(pkgs, "ripgrep", "wget", "less", "nano", "unzip", "zip", "xz");
-            return "set -e; pacman-key --init; pacman-key --populate manjaro || true; pacman-key --populate archlinuxarm || true; pacman -Sy --noconfirm --needed "
-                + String.join(" ", pkgs) + "; rm -rf /var/cache/pacman/pkg/*";
-        }
-        if ("gentoo".equals(distro.id)) {
-            Collections.addAll(pkgs, "app-admin/sudo", "net-misc/curl", "app-misc/ca-certificates");
-            if (opts.contains("git")) pkgs.add("dev-vcs/git");
-            if (opts.contains("python")) Collections.addAll(pkgs, "dev-lang/python", "dev-python/pip");
-            if (opts.contains("node")) pkgs.add("net-libs/nodejs");
-            if (opts.contains("tools")) Collections.addAll(pkgs, "sys-apps/ripgrep", "net-misc/wget", "app-editors/nano", "app-arch/unzip", "app-arch/zip", "app-arch/xz-utils", "sys-apps/less");
-            return "set -e; export FEATURES=\"" + EMERGE_PROOT_FEATURES + "\"; "
-                + "emerge-webrsync --quiet; "
-                + "emerge --ask=n --noreplace --getbinpkg --usepkg " + String.join(" ", pkgs);
-        }
-        return distro.installScript;
+        // Other distro images (arch/manjaro/gentoo) keep their rootfs untouched beyond base setup.
+        return "set -e; true";
     }
 
     private static String buildVerifyCommand(Set<String> opts) {
-        StringBuilder sb = new StringBuilder(
-            "set -e; test \"$(id -un)\" = anything; test \"$(sudo -n id -un)\" = root; curl --version | head -1"
-        );
-        if (opts.contains("git")) sb.append("; git --version");
-        if (opts.contains("python")) sb.append("; python3 --version");
-        if (opts.contains("node") || opts.contains("agents")) sb.append("; node --version");
-        if (opts.contains("tools")) sb.append("; rg --version | head -1");
-        if (opts.contains("agents")) sb.append("; command -v opencode; command -v claude");
-        return sb.toString();
+        return "set -e; test \"$(id -un)\" = anything; test \"$(sudo -n id -un)\" = root; git --version; curl --version | head -1; command -v apt-get >/dev/null";
     }
 
     private static Set<String> readInstalledOptions(File marker) {
@@ -1111,7 +1060,7 @@ final class ProotInstaller {
     }
 
     static void startDebianDefaults(Context context) {
-        start(context, "debian?opt=git,python,node,tools");
+        start(context, "debian?opt=git");
     }
 
     private static void ensureRootfsPath(File rootfs, String guestPath) {

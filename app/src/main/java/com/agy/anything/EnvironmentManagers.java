@@ -309,7 +309,7 @@ final class DebianEnvironmentManager implements EnvironmentManager {
                     "Debian setup failed: " + ProotInstaller.error, details);
         }
         return new EnvironmentStatus("debian", false, false, "not_provisioned",
-                "Built-in Debian is not provisioned yet. Tap Install Debian to download the verified rootfs (about 35 MB) and install tools.",
+                "Built-in Debian is not provisioned yet. Tap Install Debian to download the verified rootfs (~35 MB) and only its bare essentials.",
                 details);
     }
 

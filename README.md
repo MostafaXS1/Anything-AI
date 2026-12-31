@@ -28,8 +28,11 @@ and a unified model catalog.
   - `EnvironmentManager` contract + real Termux `RUN_COMMAND` runner
     (permission + `allow-external-apps` required) and a built-in Debian/proot
     provisioning manager (pinned, SHA-256-verified proot-distro Debian rootfs,
-    pure-Java tar extraction, packaged Termux proot runtime, in-container apt
-    package install and anything user setup);
+    pure-Java tar extraction, packaged Termux proot runtime binaries only,
+    minimal bootstrap packages: sudo, passwd, ca-certificates, curl, git);
+  - full-screen built-in Anything-AI workspace shell (onboarding wizard, chat,
+    agents, environment, integrations, settings) wrapping the original
+    Antigravity WebView workspace as a built-in view instead of a popup;
   - OpenCode headless HTTP integration: live `/config/providers` (fallback
     `/provider`) model discovery, `/session` + `/session/{id}/message` prompt
     execution, no hardcoded provider catalog, no login required by Anything-AI;
@@ -37,15 +40,16 @@ and a unified model catalog.
     `claude -p --output-format json` execution;
   - cached unified model catalog (persisted in app-private preferences);
   - diagnostics JSON and environment selection.
-- WebView overlay (`web/anything-ai/anything-ai.js`) injected alongside the
-  existing UI: Anything-AI panel with environment selector, real backend
-  statuses, searchable unified model catalog grouped by engine, model/provider
-  labels, prompt box routed to the selected backend, OpenCode server start
-  helper and diagnostics. It never hardcodes success or model catalogs.
+- Full-screen WebView workspace (`web/anything-ai/anything-ai.js`) built into
+  the app: onboarding wizard (environment choice, minimal setup progress/log,
+  verification), Chat with grouped model picker and local conversation history,
+  Agents, Environment, Integrations, Settings, and the original Antigravity
+  workspace as an embedded built-in view. It never hardcodes success or model
+  catalogs and never stores secrets.
 - GitHub Actions workflow building `dist/anything-ai.apk`.
 
 **Planned / not yet complete (honest limitations)**
-- Built-in Debian rootfs/proot provisioning is implemented; end-to-end device testing is tracked in CI/adb logs. AGY CLI installation inside a fresh Debian container is left as an optional manual step.
+- Built-in Debian rootfs/proot provisioning is implemented with a minimal download footprint (rootfs plus sudo/passwd/ca-certificates/curl/git only). Agent CLIs (OpenCode, Claude Code, AGY CLI) are not downloaded automatically; install them in the selected environment when you need them. AGY unified-chat turns use the installed `agy` CLI when available, otherwise open the built-in Antigravity workspace view.
 - Full turn-by-turn streaming and cancellation inside the *existing* main chat
   thread: the Anything-AI panel executes prompts through the adapters today;
   seamless routing of the native Antigravity chat composer through non-AGY
@@ -103,9 +107,12 @@ artifacts or from a `v*` tag release.
 1. Install `anything-ai.apk` on Android ARM64 (minSdk 24, targetSdk 28 for
    native executable support, same as the upstream base).
 2. Complete the existing Antigravity environment initialization.
-3. Tap the **Anything-AI** floating button to open the unified agents panel.
-4. Choose an environment (Existing Termux or Built-in Debian), refresh status,
-   pick a model from the live catalog, and send a prompt.
+3. Complete the built-in Anything-AI onboarding: choose an environment, run the
+   minimal setup (or Termux check), review verification results, and enter the
+   workspace.
+4. Use the full-screen workspace: Chat, Agents, Environment, Integrations,
+   Settings, or the built-in **Antigravity workspace** view. Pick a live model
+   from the grouped model picker and send a prompt.
    - **Termux:** grant `com.termux.permission.RUN_COMMAND`, enable
      `allow-external-apps=true` in Termux, and install `opencode`/`claude`
      (`docs/TERMUX_SETUP.md`).

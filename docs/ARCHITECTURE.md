@@ -3,7 +3,7 @@
 ## Overview
 
 ```
-Android WebView (existing Antigravity UI + Anything-AI panel)
+Android WebView (Anything-AI full-screen shell + embedded Antigravity workspace)
         │  JavascriptInterface (AndroidBridge)
         ▼
 AnythingAiService (com.agy.anything)
@@ -29,8 +29,10 @@ collision.
 
 - **AgyBackend** — checks existing EngineBridge readiness and attempts live
   model discovery from the loopback core (`/v1internal:fetchAvailableModels`
-  with CSRF token). Prompt routing of AGY turns from the panel is not yet wired;
-  existing Antigravity chat remains the AGY surface.
+  with CSRF token), falling back to `agy models` from the selected environment.
+  Prompt execution uses the installed `agy` CLI (`agy -p ... --output-format json
+  --model ...`) through the environment runner when available, otherwise the
+  embedded Antigravity workspace view is the AGY surface.
 - **OpenCodeBackend** — real headless HTTP server client:
   `GET /config/providers` (fallback `/provider`) for live provider/model
   discovery; `POST /session` and `POST /session/{id}/message` for prompts;
@@ -49,16 +51,19 @@ collision.
   Termux installed, `RUN_COMMAND` permission and `allow-external-apps=true`.
 - **DebianEnvironmentManager** uses `ProotInstaller` (adapted from ArtCraft's
   MIT RSCode code) to download the pinned Debian rootfs, verify SHA-256, extract
-  it with a streaming tar extractor, install packages, create the `anything`
-  user and execute commands through the packaged Termux proot runtime extracted
-  from `assets/proot/`.
+  it with a streaming tar extractor, install only the bare essentials
+  (sudo, passwd, ca-certificates, curl, git), create the `anything` user and
+  execute commands through the packaged Termux proot runtime extracted from
+  `assets/proot/`. No rootfs/container is bundled in the APK.
 
-## WebView panel
+## WebView workspace
 
-`web/anything-ai/anything-ai.js` is injected via `index.html` after the existing
-bundle. It talks only to `AndroidBridge.anything*` methods, renders real
-backend/environment statuses and model entries, labels each model with engine,
-provider and model id, and shows errors verbatim. It never shows saved secrets.
+`web/anything-ai/anything-ai.js` is injected via `index.html` and becomes the
+app's full-screen built-in interface. It talks only to `AndroidBridge.anything*`
+methods, renders real backend/environment statuses and model entries, labels
+each model with engine, provider and model id, and shows errors verbatim. The
+original Antigravity WebView UI is preserved as the **Antigravity workspace**
+view (hidden by default, shown on demand via `html.aa-agy-open`).
 
 ## Existing foundation preserved
 

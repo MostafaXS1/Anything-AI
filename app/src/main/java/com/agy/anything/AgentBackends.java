@@ -22,12 +22,14 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
-/** Google Antigravity (AGY) adapter over the existing in-app core engine. */
+/** Google Antigravity (AGY) adapter: embedded core engine plus optional `agy` CLI execution. */
 final class AgyBackend implements AgentBackend {
     private final EngineBridge engine;
+    private final CommandRunner runner;
 
-    AgyBackend(EngineBridge engine) {
+    AgyBackend(EngineBridge engine, CommandRunner runner) {
         this.engine = engine;
+        this.runner = runner;
     }
 
     @Override public String id() { return "agy"; }
@@ -44,21 +46,49 @@ final class AgyBackend implements AgentBackend {
         if (engine != null && engine.isReady()) {
             return new BackendAvailability(true, "ready", "Antigravity engine is running on loopback.");
         }
+        if (runner != null) {
+            CommandResult r = runner.run(new String[]{"agy", "--version"}, null, 3500);
+            if (r.ok() && !r.stdout.trim().isEmpty()) {
+                return new BackendAvailability(true, "cli_ready", "Antigravity CLI detected: " + r.stdout.trim());
+            }
+        }
         return new BackendAvailability(false, "starting", "Antigravity engine is not ready yet.");
     }
 
     @Override
     public List<AgentModel> getAvailableModels() {
         List<AgentModel> out = new ArrayList<>();
-        if (engine == null || !engine.isReady()) return out;
-        try {
-            String base = engine.getBaseUrl();
-            if (base == null || !base.startsWith("https://127.0.0.1:")) return out;
-            JSONObject body = new JSONObject();
-            JSONObject resp = LoopbackJson.post(base + "/v1internal:fetchAvailableModels",
-                    engine.getCsrfToken(), body, 6000);
-            collectModels(resp, out, 0);
-        } catch (Exception ignored) {
+        if (engine != null && engine.isReady()) {
+            try {
+                String base = engine.getBaseUrl();
+                if (base != null && base.startsWith("https://127.0.0.1:")) {
+                    JSONObject body = new JSONObject();
+                    JSONObject resp = LoopbackJson.post(base + "/v1internal:fetchAvailableModels",
+                            engine.getCsrfToken(), body, 6000);
+                    collectModels(resp, out, 0);
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        if (out.isEmpty() && runner != null) {
+            // Modified AGY CLI bridge: discover live models from the installed `agy` CLI.
+            CommandResult r = runner.run(new String[]{"agy", "models"}, null, 12000);
+            if (r.ok()) {
+                String[] lines = r.stdout.split("\\r?\\n");
+                for (String line : lines) {
+                    String t = line.trim();
+                    if (t.isEmpty() || t.startsWith("Fetching")) continue;
+                    String[] cols = t.split("\\t");
+                    if (cols.length >= 2) {
+                        String id = cols[0].trim();
+                        String label = cols[1].trim();
+                        if (!id.isEmpty() && !id.contains(" ")) {
+                            out.add(new AgentModel("agy", "antigravity", id, "", label,
+                                    true, false, "cli_managed", new JSONObject()));
+                        }
+                    }
+                }
+            }
         }
         return out;
     }
@@ -118,8 +148,57 @@ final class AgyBackend implements AgentBackend {
 
     @Override
     public JSONObject sendPrompt(String modelKey, String projectPath, String prompt, String sessionId) {
-        return JsonUtil.error("AGY requests are handled by the native Antigravity chat UI in this build. "
-                + "Unified routing of AGY turns through the Anything-AI panel is tracked in Phase 6.");
+        if (runner == null) {
+            return JsonUtil.error("No environment runner is available. Open the Antigravity workspace view for AGY turns.");
+        }
+        String model = "";
+        String[] parts = modelKey == null ? new String[0] : modelKey.split("\\|", -1);
+        if (parts.length >= 3) model = parts[2];
+        List<String> argv = new ArrayList<>();
+        argv.add("agy");
+        argv.add("-p");
+        argv.add(prompt);
+        argv.add("--output-format");
+        argv.add("json");
+        if (!model.isEmpty() && model.matches("[A-Za-z0-9._:/-]+")) {
+            argv.add("--model");
+            argv.add(model);
+        }
+        CommandResult r = runner.run(argv.toArray(new String[0]), projectPath, 180000);
+        if (!r.ok()) {
+            String detail = r.error != null ? r.error : (r.stderr.trim().isEmpty() ? r.stdout.trim() : r.stderr.trim());
+            return JsonUtil.error("Antigravity CLI is not available in the selected environment" +
+                    (detail.isEmpty() ? "" : ": " + detail) +
+                    ". Install/use the AGY CLI in that environment, or open the Antigravity workspace view.");
+        }
+        String text = r.stdout.trim();
+        try {
+            JSONObject parsed = new JSONObject(text);
+            String outText = parsed.optString("result", "");
+            if (outText.isEmpty()) {
+                Object resp = parsed.opt("response");
+                if (resp instanceof JSONObject) {
+                    JSONObject ro = (JSONObject) resp;
+                    outText = ro.optString("text", ro.optString("result", ""));
+                    if (outText.isEmpty() && ro.has("candidates")) {
+                        outText = ro.getJSONArray("candidates").optJSONObject(0) != null
+                                ? ro.getJSONArray("candidates").optJSONObject(0).toString() : "";
+                    }
+                }
+            }
+            if (outText.isEmpty()) outText = text;
+            JSONObject out = JsonUtil.ok();
+            out.put("backend", "agy");
+            out.put("text", outText);
+            return out;
+        } catch (Exception ignored) {
+            JSONObject out = JsonUtil.ok();
+            try {
+                out.put("backend", "agy");
+                out.put("text", text);
+            } catch (Exception ignored2) {}
+            return out;
+        }
     }
 
     @Override
@@ -129,6 +208,7 @@ final class AgyBackend implements AgentBackend {
             o.put("backend", id());
             o.put("availability", checkAvailability().toJson());
             o.put("modelCount", getAvailableModels().size());
+            o.put("cliExecution", runner != null);
         } catch (Exception ignored) {}
         return o;
     }

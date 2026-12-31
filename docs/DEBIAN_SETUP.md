@@ -29,6 +29,10 @@ Pinned Termux package checksums (downloaded for bundling):
 - xz-utils_5.8.5_aarch64.deb `a072317e6bfcd3924c4d308c74913fc09662cbdc3c4772fe8aaf2e6b67cfc354`
 - liblzma_5.8.5_aarch64.deb `941f2d822b81dd649ff921d14c024f7823ae55d9ddb085292634a9eb430b0de7`
 
-Install options: `git,python,node,tools,agents` (agents installs global npm
-`opencode-ai` and `@anthropic-ai/claude-code`; AGY CLI can be installed inside
-the container later). The panel starts Debian with `git,python,node,tools,agents`.
+Download footprint is deliberately minimal: the Debian Trixie rootfs plus
+`sudo`, `passwd`, `ca-certificates`, `curl` and `git` only. Node.js, Python,
+OpenCode, Claude Code, AGY CLI and other tools are **not** downloaded
+automatically; install them inside the container later if needed. No proot
+rootfs/container is bundled in the APK — only the small proot runtime binaries
+in `proot-runtime/` (staged to `assets/proot/`); the rootfs is fetched and
+verified at runtime.

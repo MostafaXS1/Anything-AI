@@ -205,7 +205,9 @@ final class OpenCodeBackend implements AgentBackend {
                 String id = keys.next();
                 JSONObject p = providersObj.optJSONObject(id);
                 if (p == null) continue;
-                if (!p.has("id")) p.put("id", id);
+                try {
+                    if (!p.has("id")) p.put("id", id);
+                } catch (Exception ignored) {}
                 plist.add(p);
             }
         }
@@ -224,7 +226,9 @@ final class OpenCodeBackend implements AgentBackend {
                     String mid = mk.next();
                     JSONObject m = modelsObj.optJSONObject(mid);
                     if (m == null) continue;
-                    if (!m.has("id")) m.put("id", mid);
+                    try {
+                        if (!m.has("id")) m.put("id", mid);
+                    } catch (Exception ignored) {}
                     mlist.add(m);
                 }
             }

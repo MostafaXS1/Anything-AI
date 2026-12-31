@@ -63,6 +63,11 @@ jobs:
           ls -lh anything-ai.apk
           file anything-ai.apk
 
+      - name: Verify APK identity and permissions
+        run: |
+          aapt dump badging dist/anything-ai.apk | grep -E "package:|application-label:|sdkVersion:|targetSdkVersion:|native-code:" | head -12
+          aapt dump badging dist/anything-ai.apk | grep -E "com.termux.permission.RUN_COMMAND|android.permission.INTERNET" | head -5
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:

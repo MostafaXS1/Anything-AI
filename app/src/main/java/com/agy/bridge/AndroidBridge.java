@@ -75,6 +75,16 @@ public final class AndroidBridge {
         return anything.getDiagnosticsJson();
     }
 
+    @JavascriptInterface
+    public String anythingStartDebianSetup(String options) {
+        return anything.startDebianSetup(options);
+    }
+
+    @JavascriptInterface
+    public String anythingGetDebianSetupStatus() {
+        return anything.getDebianSetupStatusJson();
+    }
+
     /** Host activity, used to dismiss the native splash once the UI has painted. */
     public void setActivity(MainActivity activity) {
         this.activityRef = activity != null ? new WeakReference<MainActivity>(activity) : null;

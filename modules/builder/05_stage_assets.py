@@ -50,6 +50,14 @@ def stage_assets(staging_dir, no_bypass=False):
         shutil.copytree(web_src, web_dst, ignore=web_ignore)
         print(f"[OK] Staged web assets.")
 
+    proot_src = os.path.join(PROJECT_ROOT, "proot-runtime")
+    if os.path.isdir(proot_src):
+        proot_dst = os.path.join(assets_dir, "proot")
+        if os.path.exists(proot_dst):
+            shutil.rmtree(proot_dst)
+        shutil.copytree(proot_src, proot_dst)
+        print(f"[OK] Staged proot runtime assets ({len(os.listdir(proot_dst))} files).")
+
     env_src = os.path.join(PROJECT_ROOT, "env", "dist", "env")
     env_dst = os.path.join(assets_dir, "env")
     print(f"[*] Staging env assets from {env_src} -> {env_dst}...")

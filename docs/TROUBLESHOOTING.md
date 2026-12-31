@@ -7,8 +7,10 @@
 - **Termux commands time out:** ensure `allow-external-apps=true` in
   `~/.termux/termux.properties`, restart Termux, grant
   `com.termux.permission.RUN_COMMAND`, and confirm Termux is installed.
-- **Built-in Debian says not_provisioned:** expected in this build; Phase 2
-  provisioning is not yet implemented. Use Existing Termux.
+- **Built-in Debian says not_provisioned:** open the Anything-AI panel, select
+  Debian and tap **Install Debian** (downloads ~35 MB rootfs; requires network
+  and enough free storage). Check the live log/progress; retry after a failed
+  download (a verified cached archive is reused when present).
 - **OpenCode free models missing:** Anything-AI does not hardcode free models;
   availability depends on installed OpenCode version, region and provider
   policy.

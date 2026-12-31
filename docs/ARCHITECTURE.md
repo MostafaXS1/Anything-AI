@@ -47,9 +47,11 @@ collision.
 - **TermuxEnvironmentManager** uses the documented Termux `RUN_COMMAND`
   service with `com.termux.RUN_COMMAND_PENDING_INTENT` result callback. Requires
   Termux installed, `RUN_COMMAND` permission and `allow-external-apps=true`.
-- **DebianEnvironmentManager** manages app-private `files/anything/debian/`
-  paths. It truthfully reports `not_provisioned` until Phase 2 rootfs/proot
-  provisioning is implemented; no fake success.
+- **DebianEnvironmentManager** uses `ProotInstaller` (adapted from ArtCraft's
+  MIT RSCode code) to download the pinned Debian rootfs, verify SHA-256, extract
+  it with a streaming tar extractor, install packages, create the `anything`
+  user and execute commands through the packaged Termux proot runtime extracted
+  from `assets/proot/`.
 
 ## WebView panel
 

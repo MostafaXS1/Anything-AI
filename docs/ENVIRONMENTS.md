@@ -1,15 +1,15 @@
 # Environments
 
-Anything-AI offers two exclusive choices during onboarding:
+Anything-AI offers two exclusive choices:
 
-1. **Built-in Debian** — managed by the app under `files/anything/debian/`.
-   **Status:** manager + status detection implemented; rootfs/proot provisioning
-   is Phase 2 and reports `not_provisioned` honestly in this build.
-2. **Existing Termux** — uses the user's Termux installation through the
-   documented `com.termux.RUN_COMMAND` service. Requires Termux installed,
-   `com.termux.permission.RUN_COMMAND` granted and `allow-external-apps=true`.
-   Anything-AI does not read Termux private files directly.
+1. **Built-in Debian** — managed under app-private `files/proot/debian` using the
+   packaged Termux proot runtime and a pinned, SHA-256-verified proot-distro
+   Debian Trixie rootfs. Install from the Anything-AI panel; progress, phase and
+   logs are shown live. Commands execute as the `anything` user through proot.
+2. **Existing Termux** — uses Termux's documented `com.termux.RUN_COMMAND`
+   service. Requires Termux installed, `com.termux.permission.RUN_COMMAND` and
+   `allow-external-apps=true`.
 
-The environment selector lives in the Anything-AI panel and is persisted in
-app-private SharedPreferences (`anything_ai.environment`). The backend adapters
-receive a `CommandRunner` from the selected environment abstraction.
+The selected environment is stored in app-private SharedPreferences
+(`anything_ai.environment`) and every backend adapter receives a dynamic
+`CommandRunner` that dispatches to the selected environment.

@@ -23,7 +23,9 @@
     output: '',
     busy: false,
     diagnostics: null,
-    backendFilter: 'all'
+    backendFilter: 'all',
+    debianStatus: null,
+    debianTimer: null
   };
 
   var css = [
@@ -142,6 +144,35 @@
     var d = bridge ? bridgeCall(bridge.anythingGetEnvironmentDiagnostics, [kind], null) : null;
     state.envDiag = d;
     render();
+    if (kind === 'debian') refreshDebianStatus();
+  }
+
+  function scheduleDebianPoll() {
+    if (state.debianTimer) {
+      clearTimeout(state.debianTimer);
+      state.debianTimer = null;
+    }
+    if (state.debianStatus && state.debianStatus.running) {
+      state.debianTimer = setTimeout(function () {
+        refreshDebianStatus();
+      }, 1500);
+    }
+  }
+
+  function refreshDebianStatus() {
+    if (!bridge) return;
+    state.debianStatus = bridgeCall(bridge.anythingGetDebianSetupStatus, [], { ok: false, error: 'status failed' });
+    if (state.open) render();
+    scheduleDebianPoll();
+  }
+
+  function startDebianSetup() {
+    if (!bridge) return;
+    state.debianStatus = bridgeCall(bridge.anythingStartDebianSetup, ['git,python,node,tools,agents'], {
+      ok: false, error: 'could not start Debian setup'
+    });
+    if (state.open) render();
+    scheduleDebianPoll();
   }
 
   function sendPrompt() {
@@ -224,6 +255,47 @@
       envGrid.appendChild(btn);
     });
     envSec.appendChild(envGrid);
+    if (state.env === 'debian') {
+      var ds = state.debianStatus;
+      var info = el('div', 'aa-note');
+      info.style.marginTop = '8px';
+      if (ds && ds.ok) {
+        info.textContent = (ds.installed ? 'Debian is installed. ' : '') +
+          (ds.phase || 'Ready to install') +
+          (typeof ds.progress === 'number' ? ' · ' + ds.progress + '%' : '') +
+          (ds.running ? ' · working…' : '');
+      } else {
+        info.textContent = 'Built-in Debian downloads a checksum-verified ~35 MB rootfs, installs git/Python/Node.js and optional OpenCode + Claude Code CLIs.';
+      }
+      envSec.appendChild(info);
+      if (ds && ds.running) {
+        var bar = el('div');
+        bar.style.cssText = 'height:5px;border-radius:99px;background:#1e293b;overflow:hidden;margin-top:8px';
+        var fill = el('div');
+        fill.style.cssText = 'height:100%;width:' + Math.max(0, Math.min(100, ds.progress || 0)) + '%;background:linear-gradient(90deg,#38bdf8,#8b5cf6)';
+        bar.appendChild(fill);
+        envSec.appendChild(bar);
+      }
+      var dRow = el('div', 'aa-row');
+      dRow.style.marginTop = '8px';
+      var installBtn = el('button', 'aa-btn primary', (ds && ds.running) ? 'Installing Debian…' : (ds && ds.installed ? 'Reinstall / verify Debian' : 'Install Debian (rootfs + tools)'));
+      installBtn.type = 'button';
+      installBtn.disabled = !!(ds && ds.running) || state.busy;
+      installBtn.addEventListener('click', startDebianSetup);
+      dRow.appendChild(installBtn);
+      var dRefresh = el('button', 'aa-btn', 'Refresh Debian status');
+      dRefresh.type = 'button';
+      dRefresh.addEventListener('click', refreshDebianStatus);
+      dRow.appendChild(dRefresh);
+      envSec.appendChild(dRow);
+      if (ds && ds.error) envSec.appendChild(el('div', 'aa-selected', 'Error: ' + ds.error));
+      if (ds && ds.log) {
+        var logBox = el('div', 'aa-output', ds.log);
+        logBox.style.maxHeight = '110px';
+        logBox.style.marginTop = '8px';
+        envSec.appendChild(logBox);
+      }
+    }
     if (state.envDiag) {
       envSec.appendChild(el('div', 'aa-selected', 'Diagnostics: ' + JSON.stringify(state.envDiag).slice(0, 500)));
     }
@@ -378,6 +450,7 @@
     if (state.open) {
       if (!state.status) refreshStatus();
       if (!state.catalog) refreshCatalog(false);
+      if (state.env === 'debian' && !state.debianStatus) refreshDebianStatus();
     }
   });
 

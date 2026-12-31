@@ -26,8 +26,10 @@ and a unified model catalog.
   - `AgentBackend` contract + `AgyBackend`, `OpenCodeBackend`,
     `ClaudeCodeBackend`, and feature-flagged `CodexBackend`;
   - `EnvironmentManager` contract + real Termux `RUN_COMMAND` runner
-    (permission + `allow-external-apps` required) and an honest Debian manager
-    that reports `not_provisioned` until Phase 2 provisioning is implemented;
+    (permission + `allow-external-apps` required) and a built-in Debian/proot
+    provisioning manager (pinned, SHA-256-verified proot-distro Debian rootfs,
+    pure-Java tar extraction, packaged Termux proot runtime, in-container apt
+    package install and anything user setup);
   - OpenCode headless HTTP integration: live `/config/providers` (fallback
     `/provider`) model discovery, `/session` + `/session/{id}/message` prompt
     execution, no hardcoded provider catalog, no login required by Anything-AI;
@@ -43,9 +45,7 @@ and a unified model catalog.
 - GitHub Actions workflow building `dist/anything-ai.apk`.
 
 **Planned / not yet complete (honest limitations)**
-- Built-in Debian/proot provisioning and rootfs download (Phase 2): the APK
-  does not bundle a Debian rootfs or proot binary; the Debian environment
-  reports `not_provisioned`.
+- Built-in Debian rootfs/proot provisioning is implemented; end-to-end device testing is tracked in CI/adb logs. AGY CLI installation inside a fresh Debian container is left as an optional manual step.
 - Full turn-by-turn streaming and cancellation inside the *existing* main chat
   thread: the Anything-AI panel executes prompts through the adapters today;
   seamless routing of the native Antigravity chat composer through non-AGY

@@ -31,18 +31,28 @@ public final class AnythingAiService {
     private final EnvironmentManager termuxEnv;
     private final EnvironmentManager debianEnv;
     private final Map<String, AgentBackend> backends = new LinkedHashMap<>();
-    private final ProcessCommandRunner appRunner = new ProcessCommandRunner();
+    private final CommandRunner selectedEnvironmentRunner = new CommandRunner() {
+        @Override
+        public CommandResult run(String[] argv, String cwd, long timeoutMs) {
+            return selectedEnv().runner().run(argv, cwd, timeoutMs);
+        }
+    };
 
     public AnythingAiService(Context context, EngineBridge engine) {
         this.context = context.getApplicationContext();
         this.prefs = this.context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         this.termuxEnv = new TermuxEnvironmentManager(this.context);
         this.debianEnv = new DebianEnvironmentManager(this.context);
+        try {
+            ProotInstaller.refreshDns(this.context);
+            ProotInstaller.startNetworkMonitor(this.context);
+        } catch (Throwable ignored) {
+        }
 
         backends.put("agy", new AgyBackend(engine));
-        backends.put("opencode", new OpenCodeBackend(OpenCodeBackend.DEFAULT_URL, appRunner));
-        backends.put("claude-code", new ClaudeCodeBackend(appRunner));
-        backends.put("codex", new CodexBackend(appRunner, false));
+        backends.put("opencode", new OpenCodeBackend(OpenCodeBackend.DEFAULT_URL, selectedEnvironmentRunner));
+        backends.put("claude-code", new ClaudeCodeBackend(selectedEnvironmentRunner));
+        backends.put("codex", new CodexBackend(selectedEnvironmentRunner, false));
     }
 
     private EnvironmentManager selectedEnv() {
@@ -74,7 +84,7 @@ public final class AnythingAiService {
             o.put("backends", bs);
             o.put("limitations", new JSONArray()
                     .put("AGY turns remain in the native Antigravity chat in this build.")
-                    .put("Built-in Debian runtime provisioning is not yet bundled (Phase 2).")
+                    .put("OpenCode server start in the built-in Debian environment is experimental; SSE streaming and approvals are pending.")
                     .put("Codex is optional and disabled behind a feature flag (Phase 7)."));
         } catch (Exception e) {
             return JsonUtil.error(e.getMessage()).toString();
@@ -178,6 +188,37 @@ public final class AnythingAiService {
             return ((OpenCodeBackend) b).startServer().toString();
         }
         return JsonUtil.error("OpenCode backend unavailable").toString();
+    }
+
+    public synchronized String startDebianSetup(String options) {
+        try {
+            String opts = options == null ? "" : options.trim();
+            StringBuilder safe = new StringBuilder();
+            for (String item : opts.split(",")) {
+                String t = item.trim();
+                if (t.equals("git") || t.equals("python") || t.equals("node") || t.equals("tools") || t.equals("agents")) {
+                    if (safe.length() > 0) safe.append(',');
+                    safe.append(t);
+                }
+            }
+            if (safe.length() == 0) safe.append("git,python,node,tools");
+            ProotInstaller.start(context, "debian?opt=" + safe);
+            return getDebianSetupStatusJson();
+        } catch (Throwable e) {
+            return JsonUtil.error(e.getMessage()).toString();
+        }
+    }
+
+    public synchronized String getDebianSetupStatusJson() {
+        try {
+            JSONObject o = new JSONObject(ProotInstaller.statusJson());
+            o.put("ok", true);
+            o.put("installed", ProotInstaller.isInstalled(context, "debian"));
+            o.put("distros", ProotInstaller.distrosJson());
+            return o.toString();
+        } catch (Exception e) {
+            return JsonUtil.error(e.getMessage()).toString();
+        }
     }
 
     public synchronized String getDiagnosticsJson() {

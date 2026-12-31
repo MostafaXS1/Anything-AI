@@ -37,6 +37,39 @@ with its build; downstream distributors must review the provenance and terms
 of these payloads before redistribution. Anything-AI does not claim ownership
 of them and does not relicense them.
 
+## ArtCraft / RSCode proot provisioning (MIT)
+
+- Source: local ArtCraft Android repository (`artcraft-android`), RSCode adapter
+  (`RSCodeProotInstaller.java`, `RSCodeTarExtractor.java`), MIT License,
+  Copyright (c) 2026 ArtCraft Team.
+- Adapted in Anything-AI as `com.agy.anything.ProotInstaller` and
+  `com.agy.anything.TarExtractor` (renamed, runtime binaries read from APK
+  assets instead of Android nativeLibraryDir, default user `anything`).
+- Full MIT text: `LICENSES/ArtCraft-MIT.txt`.
+
+## Bundled proot runtime assets (`proot-runtime/`)
+
+Extracted from pinned Termux aarch64 packages:
+- `proot` 5.1.107.107 (`proot-runtime/libproot.so`, `libproot_loader.so`) —
+  GPL-2.0-or-later (Termux proot package).
+- `libtalloc` 2.6.0 (`libproot_talloc.so`) — LGPL-3.0-or-later (Samba talloc).
+- `libandroid-shmem` 0.7 (`libproot_shmem.so`) — MIT.
+- `xz-utils` 5.8.5 (`libxz.so`) — public domain / 0BSD; `liblzma` 5.8.5
+  (`libproot_lzma.so`) — 0BSD.
+Sources: https://packages.termux.dev/apt/termux-main/pool/main/ ; checksums of
+downloaded packages are recorded in docs/DEBIAN_SETUP.md. These binaries are
+executed as separate processes in the app's private storage; their licenses
+apply independently of Anything-AI's Apache-2.0 code.
+
+## Debian rootfs image (downloaded at runtime, not bundled)
+
+The built-in Debian provisioning downloads the pinned proot-distro Debian
+Trixie aarch64 image from
+`https://github.com/termux/proot-distro/releases/download/v4.29.0/debian-trixie-aarch64-pd-v4.29.0.tar.xz`
+(SHA-256 `3834a11cbc6496935760bdc20cca7e2c25724d0cd8f5e4926da8fd5ca1857918`)
+and verifies it before extraction. The image contains Debian packages under
+their own licenses; Anything-AI does not redistribute the rootfs.
+
 ## Build tools
 
 - Android `android.jar` (API 28) — Android SDK, Apache-2.0.

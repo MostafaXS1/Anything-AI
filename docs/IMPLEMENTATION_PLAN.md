@@ -6,10 +6,11 @@
   rebranded app metadata/icons, preserved original UI, `AgentBackend` contract,
   canonical `AgentModel`, `AnythingAiService`, `EnvironmentManager` abstraction,
   JS bridge methods, Anything-AI panel, CI build workflow, required docs.
-- **Phase 2 — Environment management (in progress):**
-  Termux detection/RUN_COMMAND runner implemented; Debian runtime/rootfs download,
-  checksum verification, proot extraction and health checks still to implement
-  (current manager honestly reports `not_provisioned`).
+- **Phase 2 — Environment management (implemented, device verification ongoing):**
+  Termux detection/RUN_COMMAND runner implemented; built-in Debian proot
+  provisioning implemented via ProotInstaller/TarExtractor (pinned rootfs,
+  SHA-256 verification, packaged Termux proot runtime, package installation,
+  anything user, DNS refresh, environment manager runner).
 - **Phase 3 — OpenCode (initial integration done):**
   live `/config/providers` discovery, session + message execution, optional
   server starter. Remaining: SSE `/event` streaming, permission prompts,

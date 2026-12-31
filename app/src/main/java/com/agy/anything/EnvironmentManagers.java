@@ -259,13 +259,18 @@ final class TermuxEnvironmentManager implements EnvironmentManager {
 }
 
 /**
- * Built-in Debian environment scaffold. The APK intentionally does not bundle a rootfs
- * or proot runtime; provisioning is a runtime download step (see docs/DEBIAN_SETUP.md).
- * Until a verified runtime is installed this manager reports "not_provisioned" honestly.
+ * Built-in Debian/proot environment manager backed by ProotInstaller: downloads a pinned
+ * rootfs, verifies SHA-256, extracts it with TarExtractor and runs commands through the
+ * packaged Termux proot runtime (assets/proot). Also adapted from ArtCraft's MIT RSCode code.
  */
 final class DebianEnvironmentManager implements EnvironmentManager {
     private final Context context;
-    private final ProcessCommandRunner appRunner = new ProcessCommandRunner();
+    private final CommandRunner runner = new CommandRunner() {
+        @Override
+        public CommandResult run(String[] argv, String cwd, long timeoutMs) {
+            return ProotInstaller.runInDistro(context, "debian", argv, cwd, timeoutMs);
+        }
+    };
 
     DebianEnvironmentManager(Context context) {
         this.context = context.getApplicationContext();
@@ -276,33 +281,35 @@ final class DebianEnvironmentManager implements EnvironmentManager {
         return "debian";
     }
 
-    File rootfsDir() {
-        return new File(context.getFilesDir(), "anything/debian/rootfs");
-    }
-
-    File prootRuntimeDir() {
-        return new File(context.getFilesDir(), "anything/debian/runtime");
-    }
-
     @Override
     public EnvironmentStatus detect() {
-        boolean rootfs = new File(rootfsDir(), "etc/debian_version").isFile();
-        boolean runtime = new File(prootRuntimeDir(), "proot").isFile();
-        boolean ready = rootfs && runtime;
+        boolean ready = ProotInstaller.isInstalled(context, "debian");
         JSONObject details = new JSONObject();
         try {
-            details.put("rootfs", rootfsDir().getAbsolutePath());
-            details.put("rootfsPresent", rootfs);
-            details.put("prootPresent", runtime);
-            details.put("storageBytes", directorySize(rootfsDir()));
+            details.put("distro", "debian");
+            details.put("rootfs", ProotInstaller.rootfsDir(context, "debian").getAbsolutePath());
+            details.put("runtime", new File(context.getFilesDir(), "proot/runtime").getAbsolutePath());
+            details.put("running", ProotInstaller.running);
+            details.put("progress", ProotInstaller.progress);
+            details.put("phase", ProotInstaller.phase == null ? "" : ProotInstaller.phase);
+            details.put("error", ProotInstaller.error == null ? "" : ProotInstaller.error);
+            details.put("distros", ProotInstaller.distrosJson());
         } catch (Exception ignored) {}
         if (ready) {
             return new EnvironmentStatus("debian", true, true, "ready",
-                    "Built-in Debian rootfs and proot runtime are installed.", details);
+                    "Built-in Debian rootfs and proot runtime are ready.", details);
         }
-        return new EnvironmentStatus("debian", false, false,
-                rootfs || runtime ? "incomplete" : "not_provisioned",
-                "Built-in Debian is not provisioned in this build. Runtime rootfs/proot download is tracked in docs/IMPLEMENTATION_PLAN.md Phase 2.",
+        if (ProotInstaller.running) {
+            return new EnvironmentStatus("debian", true, false, "installing",
+                    "Installing Debian environment: " + (ProotInstaller.phase == null ? "" : ProotInstaller.phase)
+                            + " (" + ProotInstaller.progress + "%)", details);
+        }
+        if (ProotInstaller.failed && ProotInstaller.error != null && !ProotInstaller.error.isEmpty()) {
+            return new EnvironmentStatus("debian", true, false, "failed",
+                    "Debian setup failed: " + ProotInstaller.error, details);
+        }
+        return new EnvironmentStatus("debian", false, false, "not_provisioned",
+                "Built-in Debian is not provisioned yet. Tap Install Debian to download the verified rootfs (about 35 MB) and install tools.",
                 details);
     }
 
@@ -311,43 +318,16 @@ final class DebianEnvironmentManager implements EnvironmentManager {
         JSONObject o = new JSONObject();
         try {
             o.put("status", detect().toJson());
-            o.put("note", "No rootfs or proot binary is bundled in the APK.");
-        } catch (Exception ignored) {}
+            o.put("installer", new JSONObject(ProotInstaller.statusJson()));
+            o.put("distros", ProotInstaller.distrosJson());
+        } catch (Exception e) {
+            try { o.put("error", String.valueOf(e.getMessage())); } catch (Exception ignored) {}
+        }
         return o;
     }
 
     @Override
     public CommandRunner runner() {
-        return new CommandRunner() {
-            @Override
-            public CommandResult run(String[] argv, String cwd, long timeoutMs) {
-                EnvironmentStatus s = detect();
-                if (!s.ready) {
-                    return new CommandResult(-1, "", "", false,
-                            "Debian environment is not provisioned: " + s.message);
-                }
-                String[] wrapped = new String[argv.length + 7];
-                wrapped[0] = new File(prootRuntimeDir(), "proot").getAbsolutePath();
-                wrapped[1] = "-0";
-                wrapped[2] = "-r";
-                wrapped[3] = rootfsDir().getAbsolutePath();
-                wrapped[4] = "-w";
-                wrapped[5] = "/root";
-                wrapped[6] = "--";
-                System.arraycopy(argv, 0, wrapped, 7, argv.length);
-                return appRunner.run(wrapped, null, timeoutMs);
-            }
-        };
-    }
-
-    private static long directorySize(File f) {
-        if (f == null || !f.exists()) return 0L;
-        if (f.isFile()) return f.length();
-        long total = 0L;
-        File[] kids = f.listFiles();
-        if (kids != null) {
-            for (File k : kids) total += directorySize(k);
-        }
-        return total;
+        return runner;
     }
 }

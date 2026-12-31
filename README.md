@@ -50,10 +50,14 @@ and a unified model catalog.
 
 **Planned / not yet complete (honest limitations)**
 - Built-in Debian rootfs/proot provisioning is implemented with a minimal download footprint (rootfs plus sudo/passwd/ca-certificates/curl/git only). Agent CLIs (OpenCode, Claude Code, AGY CLI) are not downloaded automatically; install them in the selected environment when you need them. AGY unified-chat turns use the installed `agy` CLI when available, otherwise open the built-in Antigravity workspace view.
-- Full turn-by-turn streaming and cancellation inside the *existing* main chat
-  thread: the Anything-AI panel executes prompts through the adapters today;
-  seamless routing of the native Antigravity chat composer through non-AGY
-  backends is Phase 6.
+- Full turn-by-turn streaming and cancellation inside the unified chat: prompts
+  execute through the adapters today (synchronous result, persistent local
+  conversation history); SSE streaming/approval events are still pending.
+- The embedded Antigravity WebView workspace remains the native AGY surface;
+  AGY CLI turns work in unified chat when `agy` is installed in the selected
+  environment. No proot rootfs/container is bundled in the APK (only 628 KB of
+  proot runtime binaries in `proot-runtime/`); the Debian rootfs is downloaded
+  and verified at runtime.
 - Codex app-server integration is intentionally disabled behind a feature flag
   (Phase 7); it never blocks the other three backends.
 - Claude Code streaming approvals inside the panel (currently non-interactive

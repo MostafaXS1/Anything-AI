@@ -48,3 +48,11 @@ build environment for APK verification.
 The Apache-2.0 werido base is used; Yhoanes non-commercial code is excluded.
 NOTICE and THIRD_PARTY_NOTICES document imported code, upstream runtime
 payloads, and trademarks.
+
+## Pre-bundled proot container check
+
+The Apache-2.0 base does not ship a proot rootfs/container. Anything-AI bundles
+only the small proot runtime binaries in `proot-runtime/` (proot, loader,
+libtalloc, libandroid-shmem, xz, liblzma — 628 KB total) staged into
+`assets/proot/`. The Debian rootfs is downloaded and SHA-256 verified at
+runtime; no rootfs archive is committed or packaged in the APK.

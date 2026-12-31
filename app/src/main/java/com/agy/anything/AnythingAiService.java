@@ -20,7 +20,7 @@ import java.util.Map;
  * and a narrow JSON API exposed to the WebView through AndroidBridge.
  */
 public final class AnythingAiService {
-    public static final String VERSION = "0.2.0";
+    public static final String VERSION = "0.3.0";
     private static final String PREFS = "anything_ai";
     private static final String KEY_ENV = "environment";
     private static final String KEY_CATALOG = "catalog_json";
